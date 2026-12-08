@@ -18,6 +18,8 @@ const EMPTY = {
   topics: [],
   discussions: [],
   replies: [],
+  article_comments: [],
+  topic_comments: [],
   subscribers: [],
   messages: [],
 };
@@ -215,7 +217,12 @@ async function init() {
       pool = null;
       mode = "json";
 
-      throw new Error(`MySQL connection failed: ${error.message}`);
+      console.warn(
+        `[db] MySQL connection failed (${error.message}); falling back to the JSON store so the site stays online.`
+      );
+
+      loadJson();
+      return;
     }
   }
 
@@ -518,6 +525,150 @@ async function deleteArticle(id) {
   if (i === -1) return false;
 
   json.articles.splice(i, 1);
+  saveJson();
+
+  return true;
+}
+
+/* ---------------- article comments ---------------- */
+
+async function listArticleComments(articleId) {
+  if (mode === "mysql") {
+    const [rows] = await pool.query(
+      "SELECT * FROM article_comments WHERE article_id = ? ORDER BY created_at ASC",
+      [articleId]
+    );
+    return rows;
+  }
+
+  return clone(
+    json.article_comments
+      .filter((c) => c.article_id === Number(articleId))
+      .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+  );
+}
+
+async function createArticleComment(articleId, data) {
+  const fields = {
+    author_name: String(data.author_name || "").trim(),
+    author_email: String(data.author_email || "").trim().toLowerCase(),
+    body: String(data.body || "").trim(),
+  };
+
+  if (mode === "mysql") {
+    const [res] = await pool.query(
+      "INSERT INTO article_comments (article_id, author_name, author_email, body) VALUES (?,?,?,?)",
+      [articleId, fields.author_name, fields.author_email, fields.body]
+    );
+    const [rows] = await pool.query(
+      "SELECT * FROM article_comments WHERE id = ?",
+      [res.insertId]
+    );
+    return rows[0];
+  }
+
+  const comment = {
+    id: Math.max(0, ...json.article_comments.map((c) => c.id)) + 1,
+    article_id: Number(articleId),
+    ...fields,
+    created_at: now(),
+  };
+
+  json.article_comments.push(comment);
+  saveJson();
+
+  return clone(comment);
+}
+
+async function deleteArticleComment(articleId, commentId) {
+  if (mode === "mysql") {
+    await pool.query(
+      "DELETE FROM article_comments WHERE id = ? AND article_id = ?",
+      [commentId, articleId]
+    );
+    return true;
+  }
+
+  const i = json.article_comments.findIndex(
+    (c) =>
+      c.id === Number(commentId) && c.article_id === Number(articleId)
+  );
+
+  if (i === -1) return false;
+
+  json.article_comments.splice(i, 1);
+  saveJson();
+
+  return true;
+}
+
+/* ---------------- topic comments ---------------- */
+
+async function listTopicComments(topicId) {
+  if (mode === "mysql") {
+    const [rows] = await pool.query(
+      "SELECT * FROM topic_comments WHERE topic_id = ? ORDER BY created_at ASC",
+      [topicId]
+    );
+    return rows;
+  }
+
+  return clone(
+    json.topic_comments
+      .filter((c) => c.topic_id === Number(topicId))
+      .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+  );
+}
+
+async function createTopicComment(topicId, data) {
+  const fields = {
+    author_name: String(data.author_name || "").trim(),
+    author_email: String(data.author_email || "").trim().toLowerCase(),
+    body: String(data.body || "").trim(),
+  };
+
+  if (mode === "mysql") {
+    const [res] = await pool.query(
+      "INSERT INTO topic_comments (topic_id, author_name, author_email, body) VALUES (?,?,?,?)",
+      [topicId, fields.author_name, fields.author_email, fields.body]
+    );
+    const [rows] = await pool.query(
+      "SELECT * FROM topic_comments WHERE id = ?",
+      [res.insertId]
+    );
+    return rows[0];
+  }
+
+  const comment = {
+    id: Math.max(0, ...json.topic_comments.map((c) => c.id)) + 1,
+    topic_id: Number(topicId),
+    ...fields,
+    created_at: now(),
+  };
+
+  json.topic_comments.push(comment);
+  saveJson();
+
+  return clone(comment);
+}
+
+async function deleteTopicComment(topicId, commentId) {
+  if (mode === "mysql") {
+    await pool.query(
+      "DELETE FROM topic_comments WHERE id = ? AND topic_id = ?",
+      [commentId, topicId]
+    );
+    return true;
+  }
+
+  const i = json.topic_comments.findIndex(
+    (c) =>
+      c.id === Number(commentId) && c.topic_id === Number(topicId)
+  );
+
+  if (i === -1) return false;
+
+  json.topic_comments.splice(i, 1);
   saveJson();
 
   return true;
@@ -1127,12 +1278,24 @@ async function getStats() {
       ? (await pool.query("SELECT COUNT(*) AS c FROM discussion_replies"))[0][0].c
       : json.replies.length;
 
+  const article_comments =
+    mode === "mysql"
+      ? (await pool.query("SELECT COUNT(*) AS c FROM article_comments"))[0][0].c
+      : json.article_comments.length;
+
+  const topic_comments =
+    mode === "mysql"
+      ? (await pool.query("SELECT COUNT(*) AS c FROM topic_comments"))[0][0].c
+      : json.topic_comments.length;
+
   return {
     articles: articles.length,
     published_articles: articles.filter((a) => a.published).length,
     topics: topics.length,
     discussions: discussions.length,
     replies: Number(replies),
+    article_comments: Number(article_comments),
+    topic_comments: Number(topic_comments),
     subscribers: subs.length,
     messages: msgs.length,
   };
@@ -1152,6 +1315,12 @@ module.exports = {
   createArticle,
   updateArticle,
   deleteArticle,
+  listArticleComments,
+  createArticleComment,
+  deleteArticleComment,
+  listTopicComments,
+  createTopicComment,
+  deleteTopicComment,
   listTopics,
   getTopicBySlug,
   getTopicById,

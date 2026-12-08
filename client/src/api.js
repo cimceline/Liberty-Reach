@@ -1,4 +1,5 @@
-const BASE = "https://liberty-reach.onrender.com/api";
+const BASE =
+  (typeof window !== "undefined" && window.__API_BASE__) || "/api";
 
 function getToken() {
   return localStorage.getItem("lr_token");
@@ -51,8 +52,12 @@ export const api = {
   // public
   articles: (params = {}) => request(`/public/articles${qs(params)}`),
   article: (slug) => request(`/public/articles/${encodeURIComponent(slug)}`),
+  articleComments: (slug) => request(`/public/articles/${encodeURIComponent(slug)}/comments`),
+  createArticleComment: (slug, body) => request(`/public/articles/${encodeURIComponent(slug)}/comments`, { method: "POST", body }),
   topics: () => request("/public/topics"),
   topic: (slug) => request(`/public/topics/${encodeURIComponent(slug)}`),
+  topicComments: (slug) => request(`/public/topics/${encodeURIComponent(slug)}/comments`),
+  createTopicComment: (slug, body) => request(`/public/topics/${encodeURIComponent(slug)}/comments`, { method: "POST", body }),
   discussions: (params = {}) => request(`/public/discussions${qs(params)}`),
   discussion: (id) => request(`/public/discussions/${id}`),
   createDiscussion: (body) => request("/public/discussions", { method: "POST", body }),
@@ -68,11 +73,13 @@ export const api = {
   createArticle: (body) => request("/admin/articles", { method: "POST", body, auth: true }),
   updateArticle: (id, body) => request(`/admin/articles/${id}`, { method: "PUT", body, auth: true }),
   deleteArticle: (id) => request(`/admin/articles/${id}`, { method: "DELETE", auth: true }),
+  deleteArticleComment: (id, commentId) => request(`/admin/articles/${id}/comments/${commentId}`, { method: "DELETE", auth: true }),
   adminTopics: () => request("/admin/topics", { auth: true }),
   adminTopic: (id) => request(`/admin/topics/${id}`, { auth: true }),
   createTopic: (body) => request("/admin/topics", { method: "POST", body, auth: true }),
   updateTopic: (id, body) => request(`/admin/topics/${id}`, { method: "PUT", body, auth: true }),
   deleteTopic: (id) => request(`/admin/topics/${id}`, { method: "DELETE", auth: true }),
+  deleteTopicComment: (id, commentId) => request(`/admin/topics/${id}/comments/${commentId}`, { method: "DELETE", auth: true }),
   adminDiscussions: (params = {}) => request(`/admin/discussions${qs(params)}`, { auth: true }),
   adminDiscussion: (id) => request(`/admin/discussions/${id}`, { auth: true }),
   updateDiscussion: (id, body) => request(`/admin/discussions/${id}`, { method: "PUT", body, auth: true }),

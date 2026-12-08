@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, formatDate } from "../api";
 import { Loading, ErrorState, MarkdownLite } from "../components/UI";
+import Comments from "../components/Comments";
 
 export default function TopicDetail() {
   const { slug } = useParams();
@@ -67,6 +68,15 @@ export default function TopicDetail() {
             )}
           </ol>
         </aside>
+      </section>
+
+      <section className="container-x pb-12">
+        <Comments
+          slug={slug}
+          load={api.topicComments}
+          create={api.createTopicComment}
+          idPrefix="topic-comment"
+        />
       </section>
     </>
   );

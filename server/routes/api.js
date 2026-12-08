@@ -53,6 +53,28 @@ router.get("/public/articles/:slug", async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+router.get("/public/articles/:slug/comments", async (req, res, next) => {
+  try {
+    const article = await db.getArticleBySlug(req.params.slug);
+    if (!article || !article.published) return res.status(404).json({ error: "Story not found" });
+    res.json(await db.listArticleComments(article.id));
+  } catch (e) { next(e); }
+});
+
+router.post("/public/articles/:slug/comments", async (req, res, next) => {
+  try {
+    const article = await db.getArticleBySlug(req.params.slug);
+    if (!article || !article.published) return res.status(404).json({ error: "Story not found" });
+    const { author_name, body } = req.body || {};
+    if (!author_name || !String(author_name).trim()) return res.status(400).json({ error: "Your name is required" });
+    if (!body || !String(body).trim()) return res.status(400).json({ error: "Please write your comment" });
+    if (req.body.author_email && !EMAIL_RE.test(req.body.author_email)) {
+      return res.status(400).json({ error: "Please enter a valid email" });
+    }
+    res.status(201).json(await db.createArticleComment(article.id, req.body));
+  } catch (e) { next(e); }
+});
+
 router.get("/public/topics", async (req, res, next) => {
   try {
     res.json(await db.listTopics({ published: true }));
@@ -64,6 +86,28 @@ router.get("/public/topics/:slug", async (req, res, next) => {
     const topic = await db.getTopicBySlug(req.params.slug);
     if (!topic || !topic.published) return res.status(404).json({ error: "Topic not found" });
     res.json(topic);
+  } catch (e) { next(e); }
+});
+
+router.get("/public/topics/:slug/comments", async (req, res, next) => {
+  try {
+    const topic = await db.getTopicBySlug(req.params.slug);
+    if (!topic || !topic.published) return res.status(404).json({ error: "Topic not found" });
+    res.json(await db.listTopicComments(topic.id));
+  } catch (e) { next(e); }
+});
+
+router.post("/public/topics/:slug/comments", async (req, res, next) => {
+  try {
+    const topic = await db.getTopicBySlug(req.params.slug);
+    if (!topic || !topic.published) return res.status(404).json({ error: "Topic not found" });
+    const { author_name, body } = req.body || {};
+    if (!author_name || !String(author_name).trim()) return res.status(400).json({ error: "Your name is required" });
+    if (!body || !String(body).trim()) return res.status(400).json({ error: "Please write your comment" });
+    if (req.body.author_email && !EMAIL_RE.test(req.body.author_email)) {
+      return res.status(400).json({ error: "Please enter a valid email" });
+    }
+    res.status(201).json(await db.createTopicComment(topic.id, req.body));
   } catch (e) { next(e); }
 });
 
@@ -174,6 +218,10 @@ router.delete("/admin/articles/:id", adminOnly, async (req, res, next) => {
   try { res.json({ ok: await db.deleteArticle(req.params.id) }); } catch (e) { next(e); }
 });
 
+router.delete("/admin/articles/:id/comments/:commentId", adminOnly, async (req, res, next) => {
+  try { res.json({ ok: await db.deleteArticleComment(req.params.id, req.params.commentId) }); } catch (e) { next(e); }
+});
+
 router.get("/admin/topics", adminOnly, async (req, res, next) => {
   try { res.json(await db.listTopics({})); } catch (e) { next(e); }
 });
@@ -203,6 +251,10 @@ router.put("/admin/topics/:id", adminOnly, async (req, res, next) => {
 
 router.delete("/admin/topics/:id", adminOnly, async (req, res, next) => {
   try { res.json({ ok: await db.deleteTopic(req.params.id) }); } catch (e) { next(e); }
+});
+
+router.delete("/admin/topics/:id/comments/:commentId", adminOnly, async (req, res, next) => {
+  try { res.json({ ok: await db.deleteTopicComment(req.params.id, req.params.commentId) }); } catch (e) { next(e); }
 });
 
 router.get("/admin/discussions", adminOnly, async (req, res, next) => {

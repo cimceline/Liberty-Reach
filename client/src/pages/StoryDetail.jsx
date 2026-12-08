@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, formatDate } from "../api";
 import { Loading, ErrorState, MarkdownLite } from "../components/UI";
+import Comments from "../components/Comments";
 
 export default function StoryDetail() {
   const { slug } = useParams();
@@ -18,7 +19,7 @@ export default function StoryDetail() {
   }, [slug]);
 
   if (error) return <ErrorState message={error} />;
-  if (!article) return <Loading label="Loading story…" />;
+  if (!article) return <Loading label="Loading story..." />;
 
   return (
     <article>
@@ -49,10 +50,16 @@ export default function StoryDetail() {
           <div className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-zinc-200 pb-6 text-sm text-zinc-500">
             <span className="font-bold text-ink">{article.author}</span>
             <span>{article.author_role}</span>
-            <span aria-hidden="true">·</span>
+            <span aria-hidden="true">•</span>
             <time dateTime={article.created_at}>{formatDate(article.created_at)}</time>
           </div>
           <MarkdownLite text={article.content} />
+          <Comments
+            slug={slug}
+            load={api.articleComments}
+            create={api.createArticleComment}
+            idPrefix="article-comment"
+          />
           <div className="mt-10 border-t border-zinc-200 pt-8">
             <Link to="/stories" className="btn-outline">
               ← Back to Stories

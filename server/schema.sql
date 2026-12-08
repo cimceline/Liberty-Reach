@@ -82,3 +82,25 @@ CREATE TABLE IF NOT EXISTS messages (
   body TEXT,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS article_comments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  article_id INT NOT NULL,
+  author_name VARCHAR(120) NOT NULL,
+  author_email VARCHAR(190),
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE,
+  INDEX idx_article_comments_article (article_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS topic_comments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  topic_id INT NOT NULL,
+  author_name VARCHAR(120) NOT NULL,
+  author_email VARCHAR(190),
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (topic_id) REFERENCES topics(id) ON DELETE CASCADE,
+  INDEX idx_topic_comments_topic (topic_id)
+) ENGINE=InnoDB;
