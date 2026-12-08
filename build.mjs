@@ -11,6 +11,7 @@ const options = {
   outfile: path.join(root, "client/dist/bundle.js"),
   loader: { ".js": "jsx", ".jsx": "jsx", ".png": "dataurl" },
   jsx: "automatic",
+  define: { __API_BASE__: JSON.stringify(process.env.API_BASE || "") },
   minify,
   sourcemap: !minify,
   target: ["es2019"],

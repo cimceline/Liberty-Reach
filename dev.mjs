@@ -11,6 +11,7 @@ const ctx = await esbuild.context({
   outfile: path.join(root, "client/dist/bundle.js"),
   loader: { ".js": "jsx", ".jsx": "jsx", ".png": "dataurl" },
   jsx: "automatic",
+  define: { __API_BASE__: JSON.stringify(process.env.API_BASE || "") },
   sourcemap: true,
   target: ["es2019"],
   logLevel: "info",

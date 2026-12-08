@@ -19,9 +19,9 @@ export default function Home() {
     setError(null);
     Promise.all([api.articles({ featured: "1" }), api.topics(), api.articles()])
       .then(([a, t, all]) => {
-        setArticles(a.slice(0, 3));
-        setTopics(t);
-        setStoryCount(all.length);
+        setArticles((a || []).slice(0, 3));
+        setTopics(t || []);
+        setStoryCount((all || []).length);
       })
       .catch((e) => setError(e.message));
   };

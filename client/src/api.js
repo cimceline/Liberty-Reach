@@ -1,5 +1,7 @@
 const BASE =
-  (typeof window !== "undefined" && window.__API_BASE__) || "/api";
+  (typeof window !== "undefined" && window.__API_BASE__) ||
+  (typeof __API_BASE__ !== "undefined" && __API_BASE__) ||
+  "/api";
 
 function getToken() {
   return localStorage.getItem("lr_token");
@@ -29,16 +31,31 @@ async function request(path, { method = "GET", body, auth = false } = {}) {
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(`${BASE}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  let data = null;
+  const url = `${BASE}${path}`;
+  let res;
   try {
-    data = await res.json();
+    res = await fetch(url, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
   } catch {
-    data = null;
+    throw new Error("Could not reach the server. Please check your connection and try again.");
+  }
+  const contentType = res.headers.get("content-type") || "";
+  const isJson = contentType.includes("application/json");
+  let data = null;
+  if (isJson) {
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+  }
+  if (!isJson) {
+    throw new Error(
+      `API is not reachable at ${url}. Please check the backend URL configuration.`
+    );
   }
   if (!res.ok) {
     const err = new Error((data && data.error) || `Request failed (${res.status})`);
