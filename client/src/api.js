@@ -1,7 +1,13 @@
+const PROD_API = "https://liberty-reach.onrender.com/api";
+const isLocal =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1");
+
 const BASE =
   (typeof window !== "undefined" && window.__API_BASE__) ||
   (typeof __API_BASE__ !== "undefined" && __API_BASE__) ||
-  "/api";
+  (isLocal ? "/api" : PROD_API);
 
 function getToken() {
   return localStorage.getItem("lr_token");
